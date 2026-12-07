@@ -308,8 +308,9 @@ class TopDownSummarizer:
         """
         with self._lock:
             if self._bedrock_client is None:
-                import boto3
                 from botocore.config import Config
+
+                from ..core.bedrock_client import bedrock_runtime_client
 
                 config = Config(
                     read_timeout=self._bedrock_read_timeout,
@@ -320,8 +321,8 @@ class TopDownSummarizer:
                     # ~10 and churn connections ("Connection pool is full").
                     max_pool_connections=max(self._concurrency, 10),
                 )
-                self._bedrock_client = boto3.client(
-                    "bedrock-runtime", region_name=self._bedrock_region, config=config
+                self._bedrock_client = bedrock_runtime_client(
+                    region_name=self._bedrock_region, config=config
                 )
         return self._bedrock_client
 

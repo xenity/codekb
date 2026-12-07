@@ -13,6 +13,14 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 
+### Changed
+
+- Every Bedrock runtime client, boto3 and Strands alike, is now built through
+  one module (`backend/src/core/bedrock_client.py`), so later changes to how
+  CodeKB reaches Bedrock land in one place. Each client keeps the region,
+  timeouts, retries, connection pool and lifetime it had; behaviour is
+  unchanged.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

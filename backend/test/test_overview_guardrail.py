@@ -16,7 +16,7 @@ def test_create_model_attaches_guardrail(monkeypatch):
         def __init__(self, **kwargs):
             captured.update(kwargs)
 
-    monkeypatch.setattr(oc, "BedrockModel", _FakeModel)
+    monkeypatch.setattr("strands.models.bedrock.BedrockModel", _FakeModel)
     monkeypatch.setattr(
         oc,
         "get_guardrail_kwargs",

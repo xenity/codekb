@@ -18,8 +18,8 @@ import logging
 from typing import Any, Optional
 
 from strands import Agent, tool
-from strands.models.bedrock import BedrockModel
 
+from ..core.bedrock_client import strands_bedrock_model
 from ..service.codekb_service import QUERYABLE_STATUSES, CodeKBService
 from ..core.logging_utils import get_logger, format_payload
 from ..core.token_usage import from_strands_metrics, pricing_url
@@ -534,7 +534,7 @@ def create_agent(
     # guardrail id is configured, so local runs are unaffected.
     model_kwargs.update(get_guardrail_kwargs(GuardrailTarget.STRANDS_BEDROCK_MODEL))
 
-    model = BedrockModel(**model_kwargs)
+    model = strands_bedrock_model(**model_kwargs)
 
     prompt = _MODE_PROMPTS.get(mode, CHAT_PROMPT)
     # Tell the agent which spaces it's working on: list names when few, else just the count.

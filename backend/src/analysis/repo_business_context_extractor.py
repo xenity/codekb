@@ -315,12 +315,13 @@ Rules:
 
     def _get_bedrock_client(self):
         if self._bedrock_client is None:
-            import boto3
             from botocore.config import Config
 
+            from ..core.bedrock_client import bedrock_runtime_client
+
             config = Config(read_timeout=self._bedrock_read_timeout)
-            self._bedrock_client = boto3.client(
-                "bedrock-runtime", region_name=self._bedrock_region, config=config
+            self._bedrock_client = bedrock_runtime_client(
+                region_name=self._bedrock_region, config=config
             )
         return self._bedrock_client
 

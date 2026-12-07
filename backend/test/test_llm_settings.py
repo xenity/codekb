@@ -511,7 +511,7 @@ class TestStrandsKwargs:
             def __init__(self, **kwargs):
                 captured.update(kwargs)
 
-        monkeypatch.setattr(agent_module, "BedrockModel", _FakeModel)
+        monkeypatch.setattr("strands.models.bedrock.BedrockModel", _FakeModel)
         monkeypatch.setattr(agent_module, "Agent", lambda **kwargs: kwargs)
 
         agent_module.create_agent(["space"])
@@ -530,7 +530,7 @@ class TestStrandsKwargs:
             def __init__(self, **kwargs):
                 captured.update(kwargs)
 
-        monkeypatch.setattr(oc, "BedrockModel", _FakeModel)
+        monkeypatch.setattr("strands.models.bedrock.BedrockModel", _FakeModel)
 
         oc.OverviewGeneratorBase(log_prefix="[test]")._create_model()
 

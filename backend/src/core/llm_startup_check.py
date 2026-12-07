@@ -93,11 +93,11 @@ def _probe_request(settings: LlmSettings) -> Dict[str, Any]:
 
 
 def _default_client() -> Any:
-    import boto3
     from botocore.config import Config
 
-    return boto3.client(
-        "bedrock-runtime",
+    from .bedrock_client import bedrock_runtime_client
+
+    return bedrock_runtime_client(
         region_name=require_config("llm.providers.bedrock.region"),
         config=Config(
             connect_timeout=_PROBE_CONNECT_TIMEOUT_S,

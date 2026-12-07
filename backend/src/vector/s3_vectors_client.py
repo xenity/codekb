@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import boto3
 from botocore.config import Config
 from typing import Optional, Dict, Any, List
+from ..core.bedrock_client import bedrock_runtime_client
 from ..core.config import get_config, require_config
 from ..core.logging_utils import format_payload, StorageError
 from ..core.prompt_spotlighting import neutralize
@@ -81,8 +82,7 @@ class S3VectorsClient:
 
         with S3VectorsClient._bedrock_client_lock:
             if S3VectorsClient._bedrock_client is None:
-                S3VectorsClient._bedrock_client = boto3.client(
-                    "bedrock-runtime",
+                S3VectorsClient._bedrock_client = bedrock_runtime_client(
                     region_name=self._region,
                     config=Config(max_pool_connections=self._pool_size()),
                 )

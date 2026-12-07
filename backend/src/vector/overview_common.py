@@ -12,11 +12,11 @@ only what differs: which documents they produce and how their corpus is built.
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, Dict
+from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from strands import Agent
-from strands.models.bedrock import BedrockModel
 
+from ..core.bedrock_client import strands_bedrock_model
 from ..core.bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
 from ..core.config import require_config
 from ..core.llm_settings import Workload, strands_model_kwargs
@@ -24,6 +24,9 @@ from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage, from_strands_metrics, workload_record
 from .mermaid_utils import normalize_markdown_mermaid
+
+if TYPE_CHECKING:
+    from strands.models.bedrock import BedrockModel
 
 logger = get_logger(__name__)
 
@@ -94,7 +97,7 @@ class OverviewGeneratorBase:
         # Always-on secret/PII guardrail (see core/bedrock_guardrail). Empty unless
         # a guardrail id is configured, so local runs are unaffected.
         model_kwargs.update(get_guardrail_kwargs(GuardrailTarget.STRANDS_BEDROCK_MODEL))
-        return BedrockModel(**model_kwargs)
+        return strands_bedrock_model(**model_kwargs)
 
     def _workload_record(self) -> Dict[str, Any]:
         """This generator's settings and tokens, for the operation's usage record."""
