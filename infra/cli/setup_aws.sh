@@ -57,6 +57,10 @@ while IFS= read -r line || [ -n "$line" ]; do
   esac
 done < "$ENV_FILE"
 
+# Meant for CodeKB, for example an AI gateway's key. The AWS CLI would send it with
+# the Bedrock calls below instead of signing them.
+unset AWS_BEARER_TOKEN_BEDROCK
+
 for required in CODEKB_AWS_ACCOUNT_ID CODEKB_S3_BUCKET CODEKB_S3_REGION \
                 CODEKB_S3_VECTORS_BUCKET CODEKB_S3_VECTORS_REGION \
                 CODEKB_S3_VECTORS_INDEX; do

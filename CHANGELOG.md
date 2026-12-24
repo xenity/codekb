@@ -13,6 +13,8 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Fixed
+- `infra/cli/setup_aws.sh` signs its Bedrock calls with your AWS credentials even
+  when `.env` or the shell sets `AWS_BEARER_TOKEN_BEDROCK`.
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
   a denial of service through quadratic processing of request parameters.
