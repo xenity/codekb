@@ -16,9 +16,11 @@ infrastructure together.
 ### Added
 
 - CodeKB can send its model calls through an AI gateway that accepts Bedrock's
-  API, with `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` and `AWS_BEARER_TOKEN_BEDROCK`. See
-  "AI gateway" in `docs/configuration.md`. If you already call a gateway over
-  `http` with a key, move it to `https`: CodeKB now refuses to start otherwise.
+  API, with `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` and `AWS_BEARER_TOKEN_BEDROCK`. The
+  CDK deployment takes `CODEKB_AI_GATEWAY_URL` and
+  `CODEKB_AI_GATEWAY_KEY_SECRET_ARN`. See "AI gateway" in
+  `docs/configuration.md`. If you already call a gateway over `http` with a key,
+  move it to `https`: CodeKB now refuses to start otherwise.
 
 ### Fixed
 - `infra/cli/setup_aws.sh` signs its Bedrock calls with your AWS credentials even

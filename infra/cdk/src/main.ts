@@ -199,6 +199,27 @@ const llmEnvironment: Record<string, string> = Object.fromEntries(
   }),
 );
 
+// Optional AI gateway for the model calls. These don't reuse the AWS_* names the
+// container gets, because the deploy shell may set those for another tool. The key
+// stays in Secrets Manager; only the secret's ARN is passed here.
+const aiGatewayUrl = process.env.CODEKB_AI_GATEWAY_URL;
+const aiGatewayKeySecretArn = process.env.CODEKB_AI_GATEWAY_KEY_SECRET_ARN;
+if (!aiGatewayUrl !== !aiGatewayKeySecretArn) {
+  throw new Error(
+    "An AI gateway requires BOTH CODEKB_AI_GATEWAY_URL and " +
+      "CODEKB_AI_GATEWAY_KEY_SECRET_ARN (or neither, to call Bedrock directly).",
+  );
+}
+// The backend refuses these URLs too, but only once the task starts.
+if (
+  aiGatewayUrl &&
+  (!/^https:\/\//i.test(aiGatewayUrl) || aiGatewayUrl.includes("@"))
+) {
+  throw new Error(
+    "CODEKB_AI_GATEWAY_URL must be an https:// URL without a user name or password.",
+  );
+}
+
 const stageConfig = getEnvConfig(stage);
 
 // Git host allowlist
@@ -352,6 +373,10 @@ const service = new ServiceStack(app, `${resourcePrefix}-service`, {
   bedrockRegion,
   bedrockMaxTokens: stageConfig.bedrock.maxTokens,
   bedrockReadTimeout: stageConfig.bedrock.readTimeout,
+  ...(aiGatewayUrl &&
+    aiGatewayKeySecretArn && {
+      aiGateway: { url: aiGatewayUrl, keySecretArn: aiGatewayKeySecretArn },
+    }),
   guardrailEnabled,
   // From the GuardrailStack outputs, re-exported by scripts/deploy.sh before the
   // service deploy (same deploy→read→pass flow as the Cognito/CloudFront values).

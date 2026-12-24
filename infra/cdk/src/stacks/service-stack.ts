@@ -8,6 +8,7 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as kms from "aws-cdk-lib/aws-kms";
 import * as logs from "aws-cdk-lib/aws-logs";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import { Construct } from "constructs";
 
 /**
@@ -52,6 +53,11 @@ export interface ServiceStackProps extends cdk.StackProps {
    * defaults apply. Default: none.
    */
   llmEnvironment?: Record<string, string>;
+  /**
+   * AI gateway that receives every model call: its https URL, and the ARN of the
+   * Secrets Manager secret holding its key. Default: none, call Bedrock directly.
+   */
+  aiGateway?: { url: string; keySecretArn: string };
   /**
    * Whether the secret/PII guardrail is on. Default true. When false, the task
    * gets CODEKB_BEDROCK_GUARDRAIL_ENABLED=false, no guardrail id/version, and
@@ -208,6 +214,15 @@ export class ServiceStack extends cdk.Stack {
       ec2.Port.tcp(53),
       "DNS (TCP) to the VPC resolver",
     );
+    // Empty for 443, which the HTTPS rule above already allows.
+    const aiGatewayPort = props.aiGateway && new URL(props.aiGateway.url).port;
+    if (aiGatewayPort) {
+      taskSecurityGroup.addEgressRule(
+        ec2.Peer.anyIpv4(),
+        ec2.Port.tcp(Number(aiGatewayPort)),
+        "HTTPS to the AI gateway",
+      );
+    }
 
     // ECS Cluster
     const cluster = new ecs.Cluster(this, "Cluster", {
@@ -374,6 +389,11 @@ export class ServiceStack extends cdk.Stack {
         CODEKB_BEDROCK_READ_TIMEOUT: props.bedrockReadTimeout,
         // Per-workload model, thinking and effort settings from the deploy shell.
         ...props.llmEnvironment,
+        // The AWS SDK reads this and the key in `secrets` below, for the Bedrock
+        // runtime calls only.
+        ...(props.aiGateway && {
+          AWS_ENDPOINT_URL_BEDROCK_RUNTIME: props.aiGateway.url,
+        }),
         // Guardrail for the backend. When on, pass the id (the ARN, not the
         // short id, so it matches the Deny condition below) and version (DRAFT,
         // the resource's working version). When off, say so explicitly so the
@@ -447,6 +467,17 @@ export class ServiceStack extends cdk.Stack {
         OTEL_SERVICE_NAME: props.otelServiceName,
         OTEL_RESOURCE_ATTRIBUTES: `deployment.environment=${props.otelDeploymentEnvironment ?? props.resourcePrefix}`,
       },
+      ...(props.aiGateway && {
+        secrets: {
+          AWS_BEARER_TOKEN_BEDROCK: ecs.Secret.fromSecretsManager(
+            secretsmanager.Secret.fromSecretCompleteArn(
+              this,
+              "AiGatewayKey",
+              props.aiGateway.keySecretArn,
+            ),
+          ),
+        },
+      }),
       healthCheck: {
         command: [
           "CMD-SHELL",

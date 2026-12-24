@@ -132,20 +132,22 @@ All other AWS calls stay direct.
 | agentgateway 1.8.1 | `https://<gateway>` | None |
 | LiteLLM 1.112.2 | `https://<gateway>/bedrock` | `guardrailConfig: {guardrailIdentifier: <guardrail-ARN>, guardrailVersion: DRAFT}` on each Claude model. Without it, LiteLLM drops the guardrail from `InvokeModel` calls and Bedrock refuses them |
 
-Create CodeKB's AWS resources first, with `setup_aws.sh`: the gateway needs the
-guardrail and IAM statements they include.
+Create CodeKB's AWS resources first, with `setup_aws.sh` or the CDK: the gateway
+needs the guardrail and IAM statements they include.
 
 1. **Set up the gateway.**
    - Name each model exactly as CodeKB does: the Claude model IDs you configure,
      and `amazon.titan-embed-text-v2:0` for embeddings.
    - Have it call Bedrock in `CODEKB_BEDROCK_REGION`, where the guardrail is.
    - Set its timeout, and that of any load balancer in front of it, to at least
-     `CODEKB_BEDROCK_READ_TIMEOUT` seconds.
-   - If it limits request rates, lower `CODEKB_SUMMARIZATION_CONCURRENCY` to stay
+     `CODEKB_BEDROCK_READ_TIMEOUT` seconds (3600 with the CDK).
+   - If it limits request rates, lower `CODEKB_SUMMARIZATION_CONCURRENCY` (with
+     the CDK, `summarizationConcurrency` in `infra/cdk/src/config/env.ts`) to stay
      under the limit. An analysis stops after five failed model calls in a row.
    - Give its AWS role CodeKB's IAM statements for Bedrock, including the deny
      that enforces the guardrail. See [Security](security.md#with-an-ai-gateway).
-2. **Point CodeKB at it.** Add to `.env`:
+2. **Point CodeKB at it.** With the CDK deployment, follow
+   [Deploying to AWS](deployment.md#ai-gateway). Otherwise add to `.env`:
 
    ```bash
    AWS_ENDPOINT_URL_BEDROCK_RUNTIME=<gateway-url>

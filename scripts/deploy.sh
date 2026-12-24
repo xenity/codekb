@@ -60,6 +60,10 @@
 #   CODEKB_OIDC_ATTRIBUTE_MAPPING (JSON), CODEKB_OIDC_ONLY.
 #   Set CODEKB_OIDC_SECRET_READY=true to skip the populate pause (automation).
 #
+#   AI gateway for the model calls (set BOTH or neither). The key is NOT an env
+#   var: store it in Secrets Manager and pass the secret's ARN.
+#   CODEKB_AI_GATEWAY_URL, CODEKB_AI_GATEWAY_KEY_SECRET_ARN
+#
 # Usage (from anywhere; the script locates infra/cdk itself):
 #     export AWS_PROFILE=<your-profile>
 #     CODEKB_REGION=us-east-1 ./scripts/deploy.sh
@@ -282,6 +286,7 @@ cat <<EOF
   Region            : $REGION   (CODEKB_REGION)
   Bedrock region    : $BEDROCK_REGION   (CODEKB_BEDROCK_REGION; guardrail lives here)
   Secret guardrail  : $([ "$GUARDRAIL_ENABLED" = true ] && echo "enabled" || echo "DISABLED — generation runs unredacted")   (CODEKB_BEDROCK_GUARDRAIL_ENABLED)
+  Model calls       : $([ -n "${CODEKB_AI_GATEWAY_URL:-}" ] && echo "through your AI gateway" || echo "directly to Amazon Bedrock")   (CODEKB_AI_GATEWAY_URL)
   Project           : $PROJECT   (CODEKB_PROJECT)
   Stage             : $STAGE   (CODEKB_STAGE)
   Stack name prefix : $PREFIX

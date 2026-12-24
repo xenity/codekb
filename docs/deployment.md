@@ -153,6 +153,7 @@ count, and old-object retention.
 | `CODEKB_LLM_*`, `CODEKB_<WORKLOAD>_*` | unset | Thinking, effort and per-workload models; see [Configuration](configuration.md#thinking-effort-and-per-workload-models) |
 | `CODEKB_REQUIRE_AUTHORIZATION` | `true` | `false` lets every signed-in user open every space |
 | `CODEKB_BEDROCK_GUARDRAIL_ENABLED` | `true` | `false` skips the guardrail and sends source to Bedrock unredacted. Not recommended |
+| `CODEKB_AI_GATEWAY_URL`, `CODEKB_AI_GATEWAY_KEY_SECRET_ARN` | unset | Send model calls to your AI gateway. Both required. See [AI gateway](#ai-gateway) |
 | `CODEKB_DOMAIN_NAME`, `CODEKB_HOSTED_ZONE_NAME` | unset | Custom domain. Both required. Creates the certificate and a Route 53 alias |
 | `CODEKB_CALLBACK_DOMAIN` | the CloudFront host | Host the Cognito callback URLs use. Set it when users reach CodeKB on another host name |
 | `CODEKB_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
@@ -179,6 +180,34 @@ aws secretsmanager put-secret-value --secret-id <prefix>-oidc-client-secret \
 
 Without a terminal the script stops instead; store the secret, then re-run with
 `CODEKB_OIDC_SECRET_READY=true`.
+
+### AI gateway
+
+Deploy once without these settings. That creates the task role and the guardrail,
+whose ARN is an output of the `…-guardrail` stack. Then
+[set up the gateway](configuration.md#ai-gateway), with a certificate from a public
+CA. CodeKB must be able to reach it from the VPC the deploy created
+(`10.0.0.0/16`): over the internet, or through a peering or transit gateway
+connection you add.
+
+Don't export its key. Store it in Secrets Manager, under the default encryption
+key:
+
+```bash
+aws secretsmanager create-secret --name codekb-ai-gateway-key \
+  --region <region> --secret-string '<gateway-key>'
+```
+
+Then export these, with the URL from the
+[table of tested gateways](configuration.md#ai-gateway), and run the script again:
+
+```bash
+export CODEKB_AI_GATEWAY_URL=<gateway-url>
+export CODEKB_AI_GATEWAY_KEY_SECRET_ARN=<the ARN printed above>
+```
+
+Export both for every later run too. Without them, CodeKB calls Bedrock directly
+again. After changing the key, force a new deployment of the ECS service.
 
 ## Other commands
 
