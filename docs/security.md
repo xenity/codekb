@@ -96,6 +96,30 @@ not raw source, are embedded in the vector index.
 `CODEKB_BEDROCK_GUARDRAIL_ENABLED=false` turns the guardrail off in CodeKB and the
 setup tools. Not recommended: source sent for generation is then unredacted.
 
+### With an AI gateway
+
+An [AI gateway](configuration.md#ai-gateway) calls Bedrock with its own AWS role,
+which the policy above doesn't cover. Copy CodeKB's Bedrock statements to that role
+from `CodeKBAccessPolicy` or the CDK task role:
+
+- invoke the models;
+- `bedrock:ApplyGuardrail` on CodeKB's guardrail;
+- `BedrockRequireGuardrailOnGeneration`, the deny. Don't skip it: a gateway can
+  drop the guardrail, and CodeKB's startup check still passes. With the deny,
+  Bedrock refuses those calls. It would refuse other applications' calls too, so
+  use a role that serves only CodeKB.
+
+The guardrail runs in Bedrock, so the gateway and its logs see source unredacted.
+
+If the gateway runs in another AWS account, use that account's ID in the
+statements' `inference-profile` ARNs and
+[share the guardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-resource-based-policies.html)
+with your AWS organization, which both accounts must belong to.
+
+To rule out direct calls, deny `bedrock:InvokeModel` and
+`bedrock:InvokeModelWithResponseStream` on CodeKB's own role. Use a separate policy,
+because `setup_aws.sh` rewrites `CodeKBAccessPolicy`.
+
 ## Network access
 
 CodeKB has no vendor telemetry or phone-home service. It makes outbound HTTPS
@@ -104,6 +128,7 @@ calls to:
 - AWS: S3, S3 Vectors, Bedrock, KMS, Cognito, and CloudWatch Logs if you export
   logs there. A cross-region inference profile (for example `us.`) can serve a
   request from another region in the same geography.
+- Your AI gateway, if you use one, instead of the Bedrock runtime.
 - The Git hosts in `CODEKB_ALLOWED_GIT_HOSTS`, to clone.
 - The Git provider's API (`api.github.com`, `gitlab.com`, `api.bitbucket.org`, or
   your `CODEKB_*_CUSTOM_HOST`), to check repository visibility and permissions and

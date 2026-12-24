@@ -46,6 +46,7 @@ from ..core.logging_utils import (
     format_payload,
 )
 from ..core.config import load_config, get_config
+from ..core.ai_gateway import validate_ai_gateway_config
 from ..core.bedrock_guardrail import validate_guardrail_config
 from ..core.llm_startup_check import probe_llm_settings, validate_llm_settings
 from ..gitcreds.providers import validate_provider_config
@@ -76,6 +77,9 @@ validate_provider_config()
 
 # Refuse to boot on a half-configured guardrail; warn if it's disabled entirely.
 validate_guardrail_config()
+
+# Refuse to boot when calling an AI gateway would expose a secret.
+validate_ai_gateway_config()
 
 # Refuse to boot on LLM settings CodeKB can tell are invalid (no model, a bad
 # max_tokens). Whether the model accepts them is probed in lifespan.

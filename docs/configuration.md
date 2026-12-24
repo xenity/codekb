@@ -12,6 +12,7 @@ your shell instead.
 - [Settings to decide on](#settings-to-decide-on)
 - [Models](#models)
 - [Thinking, effort and per-workload models](#thinking-effort-and-per-workload-models)
+- [AI gateway](#ai-gateway)
 - [Logs](#logs)
 
 ## Required settings
@@ -59,6 +60,7 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_SOURCE_CACHE_REFRESH_CHECK_TTL_HOURS` | `4` | How long a replica may trust cached source and knowledge-base data before checking S3 for a refresh by another replica |
 | `CODEKB_SUMMARIZATION_FAIL_AFTER_STALE_S` | `43200` | Seconds without progress before the next detailed status check marks an interrupted job failed |
 | `CODEKB_BEDROCK_READ_TIMEOUT` | `3600` in `.env.example`, `1800` if unset | Seconds to wait for one Bedrock response |
+| `AWS_ENDPOINT_URL_BEDROCK_RUNTIME`, `AWS_BEARER_TOKEN_BEDROCK` | unset | Model calls must go through your AI gateway. See [AI gateway](#ai-gateway) |
 | `CODEKB_ROOT_PATH` | unset | CodeKB is served under a path prefix. See [Deploying to AWS → Network](deployment.md#network) |
 | `CODEKB_LOG_LEVEL` | `WARNING` in `.env.example`, `INFO` if unset | `DEBUG` adds truncated payload dumps; see [Logs](#logs) |
 | `CODEKB_THIRD_PARTY_LOG_LEVEL` | `WARNING` | Level for the AWS SDK, HTTP client and Strands loggers. `DEBUG` logs every AWS request and response |
@@ -117,6 +119,51 @@ combination, and refuses to start if Bedrock rejects one. Missing credentials,
 throttling or an outage only log a warning. Set `CODEKB_LLM_STARTUP_CHECK=false`
 to skip the requests. The **Settings** page shows each workload's effective
 settings.
+
+## AI gateway
+
+CodeKB can send every model call, embeddings included, to an AI gateway you run
+instead of to Amazon Bedrock. The gateway must accept Bedrock's own runtime API
+(`InvokeModel` and `ConverseStream`) and take its key as `Authorization: Bearer`.
+All other AWS calls stay direct.
+
+| Tested gateway | URL to give CodeKB | Setting it needs |
+| --- | --- | --- |
+| agentgateway 1.8.1 | `https://<gateway>` | None |
+| LiteLLM 1.112.2 | `https://<gateway>/bedrock` | `guardrailConfig: {guardrailIdentifier: <guardrail-ARN>, guardrailVersion: DRAFT}` on each Claude model. Without it, LiteLLM drops the guardrail from `InvokeModel` calls and Bedrock refuses them |
+
+Create CodeKB's AWS resources first, with `setup_aws.sh`: the gateway needs the
+guardrail and IAM statements they include.
+
+1. **Set up the gateway.**
+   - Name each model exactly as CodeKB does: the Claude model IDs you configure,
+     and `amazon.titan-embed-text-v2:0` for embeddings.
+   - Have it call Bedrock in `CODEKB_BEDROCK_REGION`, where the guardrail is.
+   - Set its timeout, and that of any load balancer in front of it, to at least
+     `CODEKB_BEDROCK_READ_TIMEOUT` seconds.
+   - If it limits request rates, lower `CODEKB_SUMMARIZATION_CONCURRENCY` to stay
+     under the limit. An analysis stops after five failed model calls in a row.
+   - Give its AWS role CodeKB's IAM statements for Bedrock, including the deny
+     that enforces the guardrail. See [Security](security.md#with-an-ai-gateway).
+2. **Point CodeKB at it.** Add to `.env`:
+
+   ```bash
+   AWS_ENDPOINT_URL_BEDROCK_RUNTIME=<gateway-url>
+   AWS_BEARER_TOKEN_BEDROCK=<gateway-key>
+   ```
+
+   Set both: without the key, CodeKB signs these calls with its own AWS
+   credentials. The URL must be `https`. Don't set `AWS_ENDPOINT_URL`, which sends
+   S3 and KMS calls to the gateway as well.
+
+   If a private CA signed the gateway's certificate, set `AWS_CA_BUNDLE` to a file
+   with that CA **and** the public ones, because it replaces the trusted CAs for
+   every AWS call. `run-container.sh` mounts `~/.aws`, so a file you put there is
+   `/home/codekb/.aws/<file>` in the container. `setup_aws.sh` runs outside the
+   container and reads `.env` too, so comment the line out while you run it.
+3. **Check it.** Start CodeKB: the **Settings** page should say "Verified at
+   startup". Then create a small space and confirm that the gateway's log shows
+   both Claude and Titan calls.
 
 ## Logs
 

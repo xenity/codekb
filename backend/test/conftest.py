@@ -38,6 +38,10 @@ os.environ.setdefault("CODEKB_BEDROCK_GUARDRAIL_ENABLED", "false")
 # probe_llm_settings directly with a fake client.
 os.environ.setdefault("CODEKB_LLM_STARTUP_CHECK", "false")
 
+# With a Bedrock key in the shell, an http endpoint URL there would stop the app
+# at import.
+os.environ.pop("AWS_BEARER_TOKEN_BEDROCK", None)
+
 
 @pytest.fixture(autouse=True, scope="session")
 def _isolate_config():
